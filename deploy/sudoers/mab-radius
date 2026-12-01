@@ -1,0 +1,1 @@
+www-data ALL=(root) NOPASSWD: /usr/local/sbin/mab-radiusctl status, /usr/local/sbin/mab-radiusctl check, /usr/local/sbin/mab-radiusctl restart, /usr/local/sbin/mab-radiusctl clear-client *, /usr/local/sbin/mab-radiusctl test-auth *

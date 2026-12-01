@@ -1,0 +1,10 @@
+# MAB Access Manager - local control socket for hot client changes.
+# Only the freerad user may connect; the Web app calls radmin through the
+# restricted root helper.
+listen {
+	type = control
+	socket = /run/freeradius/mab-control.sock
+	uid = freerad
+	gid = freerad
+	mode = rw
+}

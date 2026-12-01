@@ -1,0 +1,17 @@
+# -*- text -*-
+#
+#  MAB Access Manager
+#
+#  Normalise a MAC supplied as User-Name into AA:BB:CC:DD:EE:FF.
+#  Common formats from switches and CSV imports are accepted:
+#    aa:bb:cc:dd:ee:ff  aa-bb-cc-dd-ee-ff  aabb.ccdd.eeff  aabbccddeeff
+#
+#  The SQL schema stores MAC users in the canonical colon form.
+#
+mab_normalize_mac {
+	if (&User-Name =~ /^([0-9a-f]{2})[.:-]?([0-9a-f]{2})[.:-]?([0-9a-f]{2})[.:-]?([0-9a-f]{2})[.:-]?([0-9a-f]{2})[.:-]?([0-9a-f]{2})$/i) {
+		update request {
+			&User-Name := "%{toupper:%{1}:%{2}:%{3}:%{4}:%{5}:%{6}}"
+		}
+	}
+}

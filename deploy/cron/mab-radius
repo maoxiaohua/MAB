@@ -1,0 +1,3 @@
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+*/15 * * * * www-data /usr/bin/php /var/www/mab-radius/bin/maintenance.php >> /var/log/mab-radius/maintenance.log 2>&1

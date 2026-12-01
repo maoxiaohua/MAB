@@ -1,0 +1,10 @@
+		INSERT INTO ${..postauth_table} \
+			(username, pass, reply, authdate, nasipaddress, callingstationid ${..class.column_name}) \
+		VALUES ( \
+			'%{SQL-User-Name}', \
+			'', \
+			'%{reply:Packet-Type}', \
+			'%S.%M', \
+			'%{Packet-Src-IP-Address}', \
+			'%{%{Calling-Station-Id}:-}' \
+			${..class.reply_xlat})"

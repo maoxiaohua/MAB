@@ -1,0 +1,30 @@
+# Standalone example. Only use this if :8443 is not already serving another
+# TLS virtual host. Replace the certificate paths and server name.
+Listen 8443
+<VirtualHost *:8443>
+    ServerName mab.example.internal
+    DocumentRoot /var/www/mab-radius/public
+    DirectoryIndex index.php
+
+    SSLEngine on
+    SSLCertificateFile      /etc/ssl/private/mab.example.internal.crt
+    SSLCertificateKeyFile   /etc/ssl/private/mab.example.internal.key
+    SSLProtocol             -all +TLSv1.2 +TLSv1.3
+    SSLHonorCipherOrder     off
+
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "no-referrer"
+
+    <Directory /var/www/mab-radius>
+        Require all denied
+    </Directory>
+    <Directory /var/www/mab-radius/public>
+        Options -Indexes +FollowSymLinks
+        AllowOverride None
+        Require all granted
+        DirectoryIndex index.php
+    </Directory>
+
+    ErrorLog  ${APACHE_LOG_DIR}/mab-radius-error.log
+    CustomLog ${APACHE_LOG_DIR}/mab-radius-access.log combined
+</VirtualHost>

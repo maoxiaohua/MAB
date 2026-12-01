@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+set -u
+
+action="${1:-}"
+
+case "$action" in
+  status)
+    for service in freeradius mariadb apache2; do
+      state="$(systemctl is-active "$service" 2>/dev/null || true)"
+      printf '%s\t%s\n' "$service" "${state:-unknown}"
+    done
+    radius_udp="$(ss -lunH 'sport = :1812' 2>/dev/null | wc -l | tr -d ' ')"
+    printf 'radius_udp\t%s\n' "${radius_udp:-0}"
+    exit 0
+    ;;
+  check)
+    exec /usr/sbin/freeradius -C
+    ;;
+  clear-client)
+    shift
+    if [[ $# -eq 0 ]]; then
+      printf 'No client IP supplied.\n'
+      exit 2
+    fi
+    if [[ ! -S /run/freeradius/mab-control.sock ]]; then
+      printf 'FreeRADIUS control socket is not available.\n'
+      exit 1
+    fi
+    cleared=0
+    skipped=0
+    for ip in "$@"; do
+      # Only exact IPv4 addresses have a cached dynamic client key.
+      if [[ ! "$ip" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+        skipped=$((skipped + 1))
+        continue
+      fi
+      if runuser -u freerad -- /usr/sbin/radmin -d /etc/freeradius/3.0 -e "del client ipaddr ${ip}" >/dev/null 2>&1; then
+        cleared=$((cleared + 1))
+      fi
+    done
+    printf 'Cleared %s cached client(s); skipped %s non-host address(es).\n' "$cleared" "$skipped"
+    exit 0
+    ;;
+  restart)
+    if ! output="$(/usr/sbin/freeradius -C 2>&1)"; then
+      printf 'Configuration check failed:\n%s\n' "$output"
+      exit 1
+    fi
+    printf 'Configuration appears to be OK.\n'
+    if ! systemctl restart freeradius 2>&1; then
+      printf 'systemctl restart freeradius failed.\n'
+      exit 1
+    fi
+    sleep 1
+    if systemctl is-active --quiet freeradius; then
+      printf 'freeradius is active after restart.\n'
+      exit 0
+    fi
+    printf 'freeradius is not active after restart.\n'
+    exit 1
+    ;;
+  test-auth)
+    mac="${2:-}"
+    if [[ ! "$mac" =~ ^([0-9A-F]{2}:){5}[0-9A-F]{2}$ ]]; then
+      printf 'Invalid canonical MAC.\n'
+      exit 2
+    fi
+    secret_file="${MAB_TEST_SECRET_FILE:-/etc/mab-radius/test_secret}"
+    if [[ ! -s "$secret_file" ]]; then
+      printf 'Missing RADIUS test secret file: %s\n' "$secret_file"
+      exit 2
+    fi
+    {
+      printf 'User-Name=%s\n' "$mac"
+      printf 'User-Password=%s\n' "$mac"
+      printf 'Service-Type=Call-Check\n'
+      printf 'NAS-IP-Address=127.0.0.1\n'
+      printf 'Calling-Station-Id=%s\n' "$mac"
+      printf 'Message-Authenticator=0x00\n'
+    } | /usr/bin/radclient -x -r 2 -t 3 -S "$secret_file" 127.0.0.1:1812 auth 2>&1
+    exit_code=$?
+    if [[ $exit_code -eq 0 ]]; then
+      exit 0
+    fi
+    # radclient returns non-zero on reject/timeout; output is still useful.
+    exit 0
+    ;;
+  *)
+    printf 'Usage: %s {status|check|restart|clear-client IP...|test-auth MAC}\n' "$0" >&2
+    exit 64
+    ;;
+esac

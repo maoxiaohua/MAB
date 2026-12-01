@@ -1,0 +1,21 @@
+-- Run as a MariaDB/MySQL administrator on the FreeRADIUS database server.
+-- Replace CHANGE_ME with the password used in /etc/mab-radius/config.php.
+-- Adjust the account host if the app connects over TCP instead of localhost.
+CREATE USER IF NOT EXISTS 'mabui'@'localhost' IDENTIFIED BY 'CHANGE_ME';
+ALTER USER 'mabui'@'localhost' IDENTIFIED BY 'CHANGE_ME';
+
+GRANT SELECT ON `radius`.* TO 'mabui'@'localhost';
+
+GRANT INSERT, UPDATE, DELETE ON `radius`.`mab_admins` TO 'mabui'@'localhost';
+GRANT INSERT, UPDATE, DELETE ON `radius`.`mab_audit` TO 'mabui'@'localhost';
+GRANT INSERT, UPDATE, DELETE ON `radius`.`mab_devices` TO 'mabui'@'localhost';
+GRANT INSERT, UPDATE, DELETE ON `radius`.`mab_groups` TO 'mabui'@'localhost';
+GRANT INSERT, UPDATE, DELETE ON `radius`.`mab_login_attempts` TO 'mabui'@'localhost';
+GRANT INSERT, UPDATE, DELETE ON `radius`.`mab_nas_meta` TO 'mabui'@'localhost';
+GRANT INSERT, UPDATE, DELETE ON `radius`.`mab_settings` TO 'mabui'@'localhost';
+GRANT INSERT, UPDATE, DELETE ON `radius`.`radcheck` TO 'mabui'@'localhost';
+GRANT INSERT, UPDATE, DELETE ON `radius`.`radreply` TO 'mabui'@'localhost';
+GRANT INSERT, UPDATE, DELETE ON `radius`.`radusergroup` TO 'mabui'@'localhost';
+GRANT INSERT, UPDATE, DELETE ON `radius`.`radgroupreply` TO 'mabui'@'localhost';
+GRANT INSERT, UPDATE, DELETE ON `radius`.`nas` TO 'mabui'@'localhost';
+FLUSH PRIVILEGES;

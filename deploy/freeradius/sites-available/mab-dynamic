@@ -1,0 +1,29 @@
+# MAB Access Manager - dynamic NAS clients from the SQL `nas` table.
+#
+# Any IPv4 source may trigger a lookup, but only IPs present in `nas` are
+# installed as RADIUS clients. Unknown clients are discarded. The lookup is
+# rate-limited by FreeRADIUS to one new client per second.
+#
+# The view `mab_nas_client` supports both exact IPs and IPv4/CIDR ranges.
+client mab_dynamic_nas {
+	ipaddr = 0.0.0.0/0
+	dynamic_clients = mab_dynamic_clients
+	lifetime = 300
+	require_message_authenticator = no
+}
+
+server mab_dynamic_clients {
+	authorize {
+		if ("%{sql: SELECT shortname FROM mab_nas_client WHERE INET_ATON('%{Packet-Src-IP-Address}') BETWEEN ip_start AND ip_end ORDER BY (ip_start = ip_end) DESC, (ip_end - ip_start) ASC LIMIT 1}") {
+			update control {
+				&FreeRADIUS-Client-IP-Address = "%{Packet-Src-IP-Address}"
+				&FreeRADIUS-Client-Shortname = "%{sql: SELECT shortname FROM mab_nas_client WHERE INET_ATON('%{Packet-Src-IP-Address}') BETWEEN ip_start AND ip_end ORDER BY (ip_start = ip_end) DESC, (ip_end - ip_start) ASC LIMIT 1}"
+				&FreeRADIUS-Client-Secret = "%{sql: SELECT secret FROM mab_nas_client WHERE INET_ATON('%{Packet-Src-IP-Address}') BETWEEN ip_start AND ip_end ORDER BY (ip_start = ip_end) DESC, (ip_end - ip_start) ASC LIMIT 1}"
+				&FreeRADIUS-Client-NAS-Type = "other"
+				&FreeRADIUS-Client-Require-MA = "%{sql: SELECT CASE WHEN require_ma = 'no' THEN 'no' ELSE 'yes' END FROM mab_nas_client WHERE INET_ATON('%{Packet-Src-IP-Address}') BETWEEN ip_start AND ip_end ORDER BY (ip_start = ip_end) DESC, (ip_end - ip_start) ASC LIMIT 1}"
+				&FreeRADIUS-Client-Virtual-Server = "default"
+			}
+			updated
+		}
+	}
+}
